@@ -24,6 +24,12 @@ module.exports = {
     // trRoutingCacheAllScenarios: false,
     // Configuration for the trRouting services. Single is for the single calculation instance (from the UI and public API), while batch is for the batch calculation instance, for tasks
     // routing: {
+    //   valhalla: {
+    //     host: null, // If set to null, localhost will be used.
+    //     port: 8002,
+    //     autoStart: false,
+    //     enabled: true,
+    //   },
     //   transit: {
     //     defaultEngine: 'trRouting',
     //     engines: {
