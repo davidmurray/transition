@@ -35,6 +35,15 @@ describe('getAvailableRoutingCapabilities', () => {
         valhallaAvailableMock.mockResolvedValue(false);
     });
 
+    test('does not call ValhallaService.isAvailable if Valhalla engine is disabled', async () => {
+        serverConfig.routing.valhalla!.enabled = false;
+        valhallaAvailableMock.mockResolvedValue(true);
+
+        const capabilities = await getAvailableRoutingCapabilities();
+        expect(capabilities.map(({ engine }) => engine)).not.toContain('valhalla');
+        expect(valhallaAvailableMock).not.toHaveBeenCalled();
+    });
+
     test('does not advertise configured modes when neither engine is enabled or available', async () => {
         expect(await getAvailableRoutingCapabilities()).toEqual([]);
     });

@@ -18,13 +18,17 @@ export const getAvailableRoutingCapabilities = async (): Promise<RoutingEngineCa
 
     const valhallaModes = valhallaService.getAvailableRoutingModes();
     const valhallaEnabled = serverConfig.routing.valhalla?.enabled === true;
-    const valhallaIsAvailable = await valhallaService.isAvailable();
-    if (valhallaModes.length > 0 && valhallaEnabled && valhallaIsAvailable) {
-        capabilities.push({
-            engine: 'valhalla',
-            modes: valhallaModes,
-            methods: valhallaService.getSupportedCalculations()
-        });
+    if (valhallaModes.length > 0 && valhallaEnabled) {
+        // Only send a ping request if valhalla is enabled. Otherwise, we must wait until the timeout on the HTTP request expires
+        // which hangs the backend.
+        const valhallaIsAvailable = await valhallaService.isAvailable();
+        if (valhallaIsAvailable) {
+            capabilities.push({
+                engine: 'valhalla',
+                modes: valhallaModes,
+                methods: valhallaService.getSupportedCalculations()
+            });
+        }
     }
 
     return capabilities;
