@@ -103,6 +103,31 @@ class OSRMMode {
         }
     }
 
+    public async isAvailable(): Promise<boolean> {
+        // OSRM does not have a "status" endpoint (unlike Valhalla, for instance), so we send a dummy route request.
+        const protocol = this._isSecure ? 'https' : 'http';
+        const url = `${protocol}://${this._host}:${this._port}/route/v1/${this._mode}/0,0;0,0?overview=false`;
+
+        try {
+            const response = await fetch(url, {
+                ...COMMON_FETCH_OPTIONS,
+                signal: AbortSignal.timeout(3000)
+            });
+            if (response.ok) {
+                return true;
+            }
+            if (response.status >= 500) {
+                return false;
+            }
+
+            const result = await response.json() as { code?: unknown };
+            return typeof result.code === 'string';
+        } catch (error) {
+            console.warn(`Could not check OSRM server availability for mode ${this._mode}`, error);
+            return false;
+        }
+    }
+
     public async match(params: OSRMMatchOptions): Promise<Status.Status<osrm.MatchResults>> {
         this.validateParamMode(params.mode);
 

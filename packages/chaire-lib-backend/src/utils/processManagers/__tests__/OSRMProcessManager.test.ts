@@ -16,6 +16,7 @@ import _cloneDeep from 'lodash/cloneDeep';
 import OSRMProcessManager from '../OSRMProcessManager';
 import OSRMServicePreparation from '../OSRMServicePreparation';
 import OSRMService from '../../osrm/OSRMService';
+import OSRMMode from '../../osrm/OSRMMode';
 import config, { setProjectConfiguration } from '../../../config/server.config';
 import { RoutingMode } from 'chaire-lib-common/lib/config/routingModes';
 import ServerConfig from '../../../config/ServerConfig';
@@ -56,6 +57,46 @@ describe('OSRM Service Manager', () => {
         osrmSpawn.setStrategy(null);
         require('child_process').spawn = osrmSpawn;
         setProjectConfiguration(originalTestConfig);
+    });
+
+    test('does not report a disabled OSRM mode, even when its server responds', async () => {
+        setProjectConfiguration({
+            routing: {
+                walking: { engines: { osrmRouting: { enabled: false } } }
+            } as any
+        });
+        const availabilityMock = jest.spyOn(OSRMMode.prototype, 'isAvailable').mockResolvedValue(true);
+
+        expect(await OSRMProcessManager.routingModeIsAvailable('walking')).toBe(false);
+        expect(availabilityMock).not.toHaveBeenCalled();
+        availabilityMock.mockRestore();
+    });
+
+    test('reports an enabled OSRM mode when its server responds', async () => {
+        setProjectConfiguration({
+            routing: {
+                walking: { engines: { osrmRouting: { enabled: true } } }
+            } as any
+        });
+        const availabilityMock = jest.spyOn(OSRMMode.prototype, 'isAvailable').mockResolvedValue(true);
+
+        expect(await OSRMProcessManager.routingModeIsAvailable('walking')).toBe(true);
+        expect(availabilityMock).toHaveBeenCalledTimes(1);
+        availabilityMock.mockRestore();
+    });
+
+    test('does not report an enabled OSRM mode when its server does not respond', async () => {
+        setProjectConfiguration({
+            routing: {
+                walking: { engines: { osrmRouting: { enabled: true } } }
+            } as any
+        });
+        const availabilityMock = jest.spyOn(OSRMMode.prototype, 'isAvailable').mockResolvedValue(false);
+
+        expect(await OSRMProcessManager.routingModeIsAvailable('walking')).toBe(false);
+        expect(availabilityMock).toHaveBeenCalledTimes(1);
+
+        availabilityMock.mockRestore();
     });
 
     test('should extract, contract and/or prepare osm file for single mode walking with default config', async () => {

@@ -19,24 +19,18 @@ const getServiceName = function (mode: RoutingMode = 'walking', port: number | n
 
 const routingModeIsAvailable = async function (routingMode: RoutingMode): Promise<boolean> {
     const osrmModeConfig = ServerConfig.getRoutingEngineConfigForMode(routingMode, 'osrmRouting');
-    if (osrmModeConfig && osrmModeConfig.enabled === true && osrmModeConfig.autoStart !== true) {
-        // Assume that an external OSRM is always available
-        // TODO Do a "ping" check  on the service to be sure
-        return true;
-    }
-    const port = osrmModeConfig.port;
-
-    const serviceName = getServiceName(routingMode, port);
-
-    // Get PID and ensure we clean up DB on stale data
-    const pid = await ProcessManager.getServiceRunningPid(serviceName, true);
-    if (pid !== null) {
-        // DB has a valid PID
-        return true;
-    } else {
-        // DB has no PID, which means there's no service running
+    if (!osrmModeConfig) {
         return false;
     }
+    if (osrmModeConfig.enabled !== true) {
+        return false;
+    }
+    const port = osrmModeConfig.port;
+    if (port === null || port === undefined || port <= 0) {
+        return false;
+    }
+    const host = !_isBlank(osrmModeConfig.host) ? osrmModeConfig.host : '';
+    return new OSRMMode(routingMode, host, port).isAvailable();
 };
 
 const availableRoutingModes = async function (): Promise<RoutingMode[]> {

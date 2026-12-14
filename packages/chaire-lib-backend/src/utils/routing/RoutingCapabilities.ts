@@ -2,6 +2,7 @@ import type { RoutingEngineCapabilities } from 'chaire-lib-common/lib/services/r
 import osrmProcessManager from '../processManagers/OSRMProcessManager';
 import osrmService from '../osrm/OSRMService';
 import valhallaService from '../valhalla/ValhallaService';
+import serverConfig from '../../config/server.config';
 
 export const getAvailableRoutingCapabilities = async (): Promise<RoutingEngineCapabilities[]> => {
     const osrmModes = await osrmProcessManager.availableRoutingModes();
@@ -16,7 +17,9 @@ export const getAvailableRoutingCapabilities = async (): Promise<RoutingEngineCa
     }
 
     const valhallaModes = valhallaService.getAvailableRoutingModes();
-    if (valhallaModes.length > 0) {
+    const valhallaEnabled = serverConfig.routing.valhalla?.enabled === true;
+    const valhallaIsAvailable = await valhallaService.isAvailable();
+    if (valhallaModes.length > 0 && valhallaEnabled && valhallaIsAvailable) {
         capabilities.push({
             engine: 'valhalla',
             modes: valhallaModes,

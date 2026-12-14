@@ -73,6 +73,7 @@ export type RoutingEngineConfig = {
 export type ValhallaConfig = {
     port: number;
     host: string | null;
+    enabled: boolean;
 };
 
 // TODO Some project config option depend on the application, so should not be
@@ -178,7 +179,8 @@ setProjectConfigurationCommon<ServerSideProjectConfiguration>({
     routing: {
         valhalla: {
             port: 8002,
-            host: null
+            host: null,
+            enabled: false
         },
         transit: {
             defaultEngine: 'trRouting',

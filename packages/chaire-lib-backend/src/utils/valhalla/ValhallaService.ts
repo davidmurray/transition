@@ -61,6 +61,20 @@ class ValhallaService {
         return ['walking', 'cycling', 'driving'];
     }
 
+    public async isAvailable(): Promise<boolean> {
+        try {
+            const response = await fetch(`${this.buildUrlPrefix()}/status`, {
+                ...COMMON_FETCH_OPTIONS,
+                method: 'GET',
+                signal: AbortSignal.timeout(3000)
+            });
+            return response.ok;
+        } catch (error) {
+            console.warn('Could not check Valhalla server availability', error);
+            return false;
+        }
+    }
+
     public getSupportedCalculations(): RoutingService.RoutingCalculationMethod[] {
         return ['route', 'tableFrom', 'tableTo', 'isochrone'];
     }
