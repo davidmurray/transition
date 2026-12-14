@@ -647,6 +647,7 @@
         "OverwriteDataSource": "Source de données à écraser",
         "errors": {
             "RoutingModesIsEmpty": "Veuillez sélectionner au moins un mode pour le calcul de chemin.",
+            "NoRoutingEngineForSelectedModes": "Aucun moteur de calcul disponible ne prend en charge tous les modes sélectionnés. Veuillez modifier les modes sélectionnés.",
             "DepartureAndArrivalTimeAreBlank": "L'heure de départ ou d'arrivée est requise.",
             "DepartureAndArrivalTimeAreBothNotBlank": "Choisissez une heure de départ OU d'arrivée, mais pas les deux.",
             "ScenarioIsMissing": "Le scénario est requis.",

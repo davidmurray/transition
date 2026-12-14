@@ -73,6 +73,14 @@ const TransitRoutingForm: React.FC<TransitRoutingFormProps> = (props) => {
 
     const { t } = useTranslation(['transit', 'main', 'form']);
 
+    const availableRoutingCapabilities = props.availableRoutingCapabilities || [];
+    const selectedRoutingModes: RoutingOrTransitMode[] = formValues.routingModes || [];
+    const selectedNetworkModes = selectedRoutingModes.filter((mode) => mode !== 'transit');
+    const supportsSelectedModes = (capability: RoutingEngineCapabilities): boolean =>
+        capability.methods.includes('route') &&
+        selectedNetworkModes.every((mode) => capability.modes.includes(mode));
+    const hasCompatibleRoutingEngine = availableRoutingCapabilities.some(supportsSelectedModes);
+
     // Using refs for stateful values that don't trigger renders
     const invalidFieldsRef = useRef<{ [key: string]: boolean }>({});
     const calculateRoutingNonceRef = useRef<object>(new Object());
@@ -121,7 +129,7 @@ const TransitRoutingForm: React.FC<TransitRoutingFormProps> = (props) => {
 
     const isValid = (): boolean => {
         // Are all form fields valid and the routing object too
-        return !hasInvalidFields() && transitRouting.isValid();
+        return hasCompatibleRoutingEngine && !hasInvalidFields() && transitRouting.isValid();
     };
 
     const saveRoutingForBatch = (routing: TransitRouting) => {
@@ -300,19 +308,8 @@ const TransitRoutingForm: React.FC<TransitRoutingFormProps> = (props) => {
         }
     }, [scenarioCollection]);
 
-    const availableRoutingCapabilities = props.availableRoutingCapabilities || [];
-    const selectedRoutingModes = formValues.routingModes || [];
-
-    // Transit is handled separately, so only consider selected network-routing modes here.
-    const selectedNetworkModes = selectedRoutingModes.filter((mode) => mode !== 'transit');
     const routingEnginesChoices = availableRoutingCapabilities
-        .filter((capability) => {
-            const supportsRoute = capability.methods.includes('route');
-            const supportsSelectedModes = selectedNetworkModes.every((mode) =>
-                capability.modes.includes(mode)
-            );
-            return supportsRoute && supportsSelectedModes;
-        })
+        .filter(supportsSelectedModes)
         .map(({ engine }) => ({
             value: engine,
             // TODO: Create the user-friendly label without hardcoding OSRM and Valhalla here.
@@ -488,6 +485,9 @@ const TransitRoutingForm: React.FC<TransitRoutingFormProps> = (props) => {
                 {transitRouting.getErrors() && <FormErrors errors={transitRouting.getErrors()} />}
                 {routingErrors && <FormErrors errors={routingErrors} />}
                 {hasInvalidFields() && <FormErrors errors={['main:errors:InvalidFormFields']} />}
+                {!hasCompatibleRoutingEngine && (
+                    <FormErrors errors={['transit:transitRouting:errors:NoRoutingEngineForSelectedModes']} />
+                )}
 
                 <div>
                     <div className="tr__form-buttons-container">
@@ -497,6 +497,7 @@ const TransitRoutingForm: React.FC<TransitRoutingFormProps> = (props) => {
                                 icon={faCheckCircle}
                                 iconClass="_icon-alone"
                                 label=""
+                                disabled={!hasCompatibleRoutingEngine}
                                 onClick={() => {
                                     if (isValid()) {
                                         calculate(true);
