@@ -494,7 +494,10 @@ export class TransitAccessibilityMapCalculator {
 
             let polygonCoordinates: GeoJSON.MultiPolygon['coordinates'];
 
-            if (walkingPolygonCalculation === 'isochrone' && isochroneEngine) {
+            if (walkingPolygonCalculation === 'isochrone') {
+                if (!isochroneEngine) {
+                    throw new Error('Asked to calculate an isochrone polygon, but no suitable routing engine is available.');
+                }
                 const routingService = routingServiceManager.getRoutingServiceForEngine(isochroneEngine);
 
                 progressEmitter?.emit('progress', { name: 'AccessibilityMapPolygonGeneration', progress: 0.0 });
