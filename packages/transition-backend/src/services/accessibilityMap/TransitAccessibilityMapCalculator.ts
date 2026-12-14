@@ -506,29 +506,32 @@ export class TransitAccessibilityMapCalculator {
                 let completedCount = 0;
                 const queue = new PQueue({ concurrency: queueConcurrency });
                 const results: IsochroneResults[] = await Promise.all(
-                    circles.map((circle) =>
-                            queue.add(async () => {
-                                try {
-                                    return await routingService.isochrone({
-                                        mode: 'walking',
-                                        center: turfPoint(circle.center).geometry,
-                                        distanceContours: [circle.radiusKm]
-                                    });
-                                } finally {
-                                    completedCount++;
-                                    if (
-                                        completedCount % queueConcurrency === 0 ||
-                                        completedCount === circles.length
-                                    ) {
-                                        progressEmitter?.emit('progress', {
-                                            name: 'AccessibilityMapPolygonGeneration',
-                                            progress: completedCount / circles.length
-                                        });
-                                    }
-
+                    circles.map((circle) => {
+                        return queue.add(async () => {
+                            try {
+                                if (isCancelled()) {
+                                    throw 'Cancelled';
                                 }
-                            })
-                    )
+                                return await routingService.isochrone({
+                                    mode: 'walking',
+                                    center: turfPoint(circle.center).geometry,
+                                    distanceContours: [circle.radiusKm]
+                                });
+                            } finally {
+                                completedCount++;
+                                if (
+                                    completedCount % queueConcurrency === 0 ||
+                                    completedCount === circles.length
+                                ) {
+                                    progressEmitter?.emit('progress', {
+                                        name: 'AccessibilityMapPolygonGeneration',
+                                        progress: completedCount / circles.length
+                                    });
+                                }
+
+                            }
+                        })
+                    })
                 );
 
                 const polygons = results.flatMap((result) => result.features);
