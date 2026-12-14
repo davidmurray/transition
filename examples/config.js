@@ -27,7 +27,6 @@ module.exports = {
     //   valhalla: {
     //     host: null, // If set to null, localhost will be used.
     //     port: 8002,
-    //     autoStart: false,
     //     enabled: true,
     //   },
     //   transit: {
