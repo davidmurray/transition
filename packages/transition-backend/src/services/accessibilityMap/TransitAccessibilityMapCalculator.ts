@@ -486,15 +486,15 @@ export class TransitAccessibilityMapCalculator {
                 progress: stepI++ / stepsCount
             });
 
-            const routingCapabilities = await getAvailableRoutingCapabilities();
-            // Find an engine which will allow calculating walking isochrones.
-            const isochroneEngine = routingCapabilities.find(
-                ({ modes, methods }) => modes.includes('walking') && methods.includes('isochrone')
-            )?.engine;
-
             let polygonCoordinates: GeoJSON.MultiPolygon['coordinates'];
 
             if (walkingPolygonCalculation === 'isochrone') {
+                const routingCapabilities = await getAvailableRoutingCapabilities();
+                // Find an engine which will allow calculating walking isochrones.
+                const isochroneEngine = routingCapabilities.find(
+                    ({ modes, methods }) => modes.includes('walking') && methods.includes('isochrone')
+                )?.engine;
+
                 if (!isochroneEngine) {
                     throw new Error('Asked to calculate an isochrone polygon, but no suitable routing engine is available.');
                 }
