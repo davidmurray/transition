@@ -13,10 +13,6 @@ import serviceLocator from '../../utils/ServiceLocator';
 import { _isBlank } from '../../utils/LodashExtensions';
 import Preferences from '../../config/Preferences';
 import * as Status from '../../utils/Status';
-import type * as RoutingAPI from '../../api/Routing';
-import { ceilToPositiveInteger } from '../../utils/MathUtils';
-
-const defaultRoutingRadiusMeters = 20;
 
 export const osrmStepToResult = (step: osrm.RouteStep) => {
     return {
@@ -104,7 +100,7 @@ export default class OSRMRoutingService extends RoutingService.default {
     }
 
     private async callOsrmMap(
-        params: RoutingAPI.OSRMMatchOptions
+        params: RoutingService.MapMatchParameters
     ): Promise<Status.Status<osrm.MatchResults>> {
         //console.log("osrm params", params);
         return new Promise((resolve) => {
@@ -168,20 +164,7 @@ export default class OSRMRoutingService extends RoutingService.default {
     }
 
     public async mapMatch(params: RoutingService.MapMatchParameters): Promise<RoutingService.MapMatchingResults> {
-        // we need to divide radiuses by 3 since osrm match service will use RADIUS_MULTIPLIER of 3.
-        const radiuses = params.points.features.map((feature) =>
-            ceilToPositiveInteger((feature.properties?.radius || defaultRoutingRadiusMeters) / 3)
-        );
-        const timestamps = params.points.features.map((feature) => feature.properties?.timestamp || 0);
-        const routingResult = await this.callOsrmMap({
-            mode: params.mode,
-            points: params.points.features,
-            radiuses: radiuses,
-            timestamps: timestamps,
-            steps: params.showSteps || true
-            // gaps      : 'ignore',
-            // continue_straight: Preferences.current.osrmRouting.useContinueStraightForMapMatching === true ? true : undefined // see comment in chaire-lib-common/lib/config/defaultPreferences.config.js
-        });
+        const routingResult = await this.callOsrmMap(params);
         return this.processMapMatchingResult(routingResult);
     }
 

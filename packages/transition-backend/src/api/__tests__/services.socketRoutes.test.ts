@@ -21,6 +21,7 @@ import Users from 'chaire-lib-backend/lib/services/users/users';
 import { TransitAccessibilityMapCalculator } from '../../services/accessibilityMap/TransitAccessibilityMapCalculator';
 import { TripRoutingQueryAttributes } from 'chaire-lib-common/src/services/routing/types';
 import { CsvFileAndMapping } from 'transition-common/lib/services/csv';
+import type * as RoutingService from 'chaire-lib-common/lib/services/routing/RoutingService';
 
 const socketStub = new EventEmitter();
 routes(socketStub, 1);
@@ -104,10 +105,9 @@ describe('osrm service routes', () => {
         points: { type: 'FeatureCollection' as const, features: points },
         withAlternatives: true
     };
-    const matchParameters = {
+    const matchParameters: RoutingService.MapMatchParameters = {
         mode: 'walking',
-        points,
-        withAlternatives: true
+        points: { type: 'FeatureCollection', features: points }
     };
 
     test('Route correctly', (done) => {

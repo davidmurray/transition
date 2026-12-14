@@ -9,7 +9,6 @@ import type GeoJSON from 'geojson';
 
 import type * as Status from 'chaire-lib-common/lib/utils/Status';
 import * as StatusUtils from 'chaire-lib-common/lib/utils/Status';
-import type { ValhallaMatchOptions } from 'chaire-lib-common/lib/api/Routing';
 import type * as RoutingService from 'chaire-lib-common/lib/services/routing/RoutingService';
 import { RoutingMode } from 'chaire-lib-common/lib/config/routingModes';
 import type osrm from 'osrm';
@@ -88,7 +87,7 @@ class ValhallaService {
     }
 
     public async match(
-        params: ValhallaMatchOptions
+        _params: RoutingService.MapMatchParameters
     ): Promise<Status.Status<ValhallaMatchResults>> {
         throw new Error('Valhalla map matching is not implemented yet');
     }

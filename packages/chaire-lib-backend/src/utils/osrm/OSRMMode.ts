@@ -4,7 +4,6 @@
  * This file is licensed under the MIT License.
  * License text available at https://opensource.org/licenses/MIT
  */
-import _merge from 'lodash/merge';
 import _camelCase from 'lodash/camelCase';
 import _flatten from 'lodash/flatten';
 
@@ -13,14 +12,14 @@ import type osrm from 'osrm'; // Types from the osrm API definition see https://
 
 import type * as RoutingService from 'chaire-lib-common/lib/services/routing/RoutingService';
 import * as Status from 'chaire-lib-common/lib/utils/Status';
-import type { OSRMMatchOptions } from 'chaire-lib-common/lib/api/Routing';
+import { ceilToPositiveInteger } from 'chaire-lib-common/lib/utils/MathUtils';
 
 import fetchRetry from 'fetch-retry';
 const fetch = fetchRetry(global.fetch);
 
 type OSRMServiceTypes = 'route' | 'nearest' | 'table' | 'match' | 'trip' | 'tile';
 
-type OSRMOptions = RoutingService.RouteParameters | OSRMMatchOptions | osrm.TableOptions;
+const DEFAULT_MATCH_RADIUS_METERS = 20;
 
 const COMMON_FETCH_OPTIONS = {
     headers: {
@@ -128,7 +127,7 @@ class OSRMMode {
         }
     }
 
-    public async match(params: OSRMMatchOptions): Promise<Status.Status<osrm.MatchResults>> {
+    public async match(params: RoutingService.MapMatchParameters): Promise<Status.Status<osrm.MatchResults>> {
         this.validateParamMode(params.mode);
 
         //TODO validate that points is not empty?? Does it make sense ?
@@ -136,23 +135,22 @@ class OSRMMode {
         //TODO Maybe default values should be handled by a params object directly?
         // Fill in default values if they are not defined. The geometries are
         // always GeoJSON, even if the parameters ask otherwise.
-        const parameters = _merge(
-            {
-                radiuses: [],
-                timestamps: [],
-                alternatives: false,
-                steps: true,
-                annotations: false,
-                gaps: 'ignore',
-                overview: 'full'
-            },
-            params,
-            { geometries: 'geojson' as const }
-        );
+        const features = params.points.features;
+        const parameters = {
+            radiuses: features.map((feature) =>
+                ceilToPositiveInteger((feature.properties?.radius || DEFAULT_MATCH_RADIUS_METERS) / 3)
+            ),
+            timestamps: features.map((feature) => feature.properties?.timestamp || 0),
+            steps: params.showSteps ?? true,
+            annotations: params.annotations ?? false,
+            gaps: 'ignore',
+            overview: params.overview ?? 'full',
+            geometries: 'geojson' as const
+        };
 
         const optionKeys = ['radiuses', 'timestamps', 'steps', 'annotations', 'gaps', 'geometries', 'overview'];
 
-        const matchQuery = this.buildOsrmQuery('match', params.points, optionKeys, parameters);
+        const matchQuery = this.buildOsrmQuery('match', features, optionKeys, parameters);
 
         const response = await fetch(matchQuery, COMMON_FETCH_OPTIONS);
 
@@ -287,7 +285,7 @@ class OSRMMode {
         service: OSRMServiceTypes,
         features: GeoJSON.Feature<GeoJSON.Point>[],
         optionsKeys: string[],
-        params: OSRMOptions | Record<string, unknown>
+        params: Record<string, unknown>
     ): string {
         // Build the http://host:port/ part
         const prefix = this.buildUrlPrefix();
@@ -308,7 +306,7 @@ class OSRMMode {
         return fullQuery;
     }
 
-    private buildOptionsQuery(keys: string[], options: OSRMOptions): string {
+    private buildOptionsQuery(keys: string[], options: Record<string, unknown>): string {
         const optionsArray: string[] = [];
 
         keys.forEach((key) => {

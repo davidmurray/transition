@@ -17,9 +17,6 @@ import valhallaService from 'chaire-lib-backend/lib/utils/valhalla/ValhallaServi
 import { getAvailableRoutingCapabilities } from 'chaire-lib-backend/lib/utils/routing/RoutingCapabilities';
 import { TrRoutingConstants } from 'chaire-lib-common/lib/api/TrRouting';
 import { DEFAULT_ROUTING_ENGINE } from 'chaire-lib-common/lib/services/routing/RoutingServiceManager';
-import type {
-    OSRMMatchOptions,
-} from 'chaire-lib-common/lib/api/Routing';
 import type * as RoutingService from 'chaire-lib-common/lib/services/routing/RoutingService';
 
 import type { AccessibilityMapAttributes } from 'transition-common/lib/services/accessibilityMap/TransitAccessibilityMapRouting';
@@ -207,7 +204,7 @@ export default function (socket: EventEmitter, userId?: number) {
     // TODO: Better type the match method and the status in the callback (see PR #1719)
     socket.on(
         'service.osrmRouting.match',
-        async (parameters: OSRMMatchOptions, callback: (status: unknown) => void) => {
+        async (parameters: RoutingService.MapMatchParameters, callback: (status: unknown) => void) => {
             try {
                 const routingResults = await osrmService.match(parameters);
                 callback(routingResults);

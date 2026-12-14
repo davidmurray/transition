@@ -7,7 +7,6 @@
 import type osrm from 'osrm';
 
 import type * as Status from 'chaire-lib-common/lib/utils/Status';
-import type { OSRMMatchOptions } from 'chaire-lib-common/lib/api/Routing';
 import type * as RoutingService from 'chaire-lib-common/lib/services/routing/RoutingService';
 import type { RoutingMode } from 'chaire-lib-common/lib/config/routingModes';
 
@@ -24,7 +23,7 @@ class OSRMService {
         return this.getMode(parameters.mode).route(parameters);
     }
 
-    public match(parameters: OSRMMatchOptions): Promise<Status.Status<osrm.MatchResults>> {
+    public match(parameters: RoutingService.MapMatchParameters): Promise<Status.Status<osrm.MatchResults>> {
         return this.getMode(parameters.mode).match(parameters);
     }
 
