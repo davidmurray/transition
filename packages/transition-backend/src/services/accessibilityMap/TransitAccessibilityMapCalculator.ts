@@ -513,6 +513,7 @@ export class TransitAccessibilityMapCalculator {
                                     throw 'Cancelled';
                                 }
                                 return await routingService.isochrone({
+                                    engine: isochroneEngine,
                                     mode: 'walking',
                                     center: turfPoint(circle.center).geometry,
                                     distanceContours: [circle.radiusKm]
