@@ -7,19 +7,12 @@
 import * as turf from '@turf/turf';
 import type osrm from 'osrm';
 
-import type GeoJSON from 'geojson';
-
 import * as RoutingService from './RoutingService';
 import serviceLocator from '../../utils/ServiceLocator';
-import { _isBlank } from '../../utils/LodashExtensions';
-import Preferences from '../../config/Preferences';
 import * as Status from '../../utils/Status';
-import { ceilToPositiveInteger } from '../../utils/MathUtils';
 
 // Since Valhalla has a parameter to output results in OSRM format, we can re-use the OSRM parsing functions
 import { osrmRouteToResult } from './OSRMRoutingService';
-
-const defaultRoutingRadiusMeters = 20;
 
 /**
  * This class provides routing services using the OSRM backend
@@ -68,7 +61,7 @@ export default class ValhallaRoutingService extends RoutingService.default {
     }
 
     public async mapMatch(
-        params: RoutingService.MapMatchParameters
+        _params: RoutingService.MapMatchParameters
     ): Promise<RoutingService.MapMatchingResults> {
         throw new Error('Valhalla map matching is not implemented yet');
     }

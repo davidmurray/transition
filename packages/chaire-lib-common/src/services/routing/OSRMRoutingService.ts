@@ -202,6 +202,6 @@ export default class OSRMRoutingService extends RoutingService.default {
     }
 
     public async isochrone(_params: RoutingService.IsochroneParameters): Promise<RoutingService.IsochroneResults> {
-        throw new Error("OSRMRoutingService isochrone Method not implemented.")
+        throw new Error('OSRMRoutingService isochrone Method not implemented.')
     }
 }

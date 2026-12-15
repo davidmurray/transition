@@ -5,12 +5,10 @@
  * License text available at https://opensource.org/licenses/MIT
  */
 
-import type GeoJSON from 'geojson';
-
 import type * as Status from 'chaire-lib-common/lib/utils/Status';
 import * as StatusUtils from 'chaire-lib-common/lib/utils/Status';
 import type * as RoutingService from 'chaire-lib-common/lib/services/routing/RoutingService';
-import { RoutingMode } from 'chaire-lib-common/lib/config/routingModes';
+import type { RoutingMode } from 'chaire-lib-common/lib/config/routingModes';
 import type osrm from 'osrm';
 import serverConfig from '../../config/server.config';
 
@@ -262,14 +260,14 @@ class ValhallaService {
 
     private getCosting(mode: string): ValhallaCosting {
         switch (mode) {
-            case 'walking':
-                return 'pedestrian';
-            case 'cycling':
-                return 'bicycle';
-            case 'driving':
-                return 'auto';
-            default:
-                throw new Error(`ValhallaService: unsupported routing mode ${mode}`);
+        case 'walking':
+            return 'pedestrian';
+        case 'cycling':
+            return 'bicycle';
+        case 'driving':
+            return 'auto';
+        default:
+            throw new Error(`ValhallaService: unsupported routing mode ${mode}`);
         }
     }
 
