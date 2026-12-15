@@ -13,6 +13,7 @@ import InputWrapper from 'chaire-lib-frontend/lib/components/input/InputWrapper'
 import InputMultiselect from 'chaire-lib-frontend/lib/components/input/InputMultiselect';
 import {
     isBatchParametersValid,
+    getCompatibleBatchRoutingEngine,
     type BatchCalculationParameters
 } from 'transition-common/lib/services/batchCalculation/types';
 import TransitRoutingBaseComponent from '../../transitRouting/widgets/TransitRoutingBaseComponent';
@@ -47,21 +48,48 @@ const ConfigureCalculationParametersForm: React.FunctionComponent<
     const [errors, setErrors] = React.useState<string[]>([]);
     const [maxParallelCalculations, setMaxParallelCalculations] = React.useState<number | undefined>(undefined);
 
+    const updateRoutingEngineAndValidity = () => {
+        const routingModes = props.routingParameters.routingModes || [];
+        const selectedNetworkModes = routingModes.filter((mode) => mode !== 'transit');
+        const selectedEngine = getCompatibleBatchRoutingEngine(
+            routingModes,
+            props.availableRoutingCapabilities
+        );
+
+        if (selectedNetworkModes.length > 0) {
+            props.routingParameters.engine = selectedEngine;
+        } else {
+            props.routingParameters.engine = undefined;
+        }
+
+        const { valid, errors: validationErrors } = isBatchParametersValid(
+            props.routingParameters,
+            maxParallelCalculations
+        );
+        const hasCompatibleEngine = selectedNetworkModes.length === 0 || selectedEngine !== undefined;
+        const allErrors = hasCompatibleEngine
+            ? validationErrors
+            : [...validationErrors, 'transit:transitRouting:errors:NoRoutingEngineForSelectedModes'];
+        props.onUpdate(props.routingParameters, valid && hasCompatibleEngine);
+        setErrors(allErrors);
+    };
+
     React.useEffect(() => {
         // validate the data on first load
-        const { valid } = isBatchParametersValid(props.routingParameters);
-        props.onUpdate(props.routingParameters, valid);
+        updateRoutingEngineAndValidity();
         // Get the max cpu count
         serviceLocator.socketEventManager.emit('service.parallelThreadCount', (response) => {
             setMaxParallelCalculations(response.count);
         });
     }, []);
 
+    React.useEffect(() => {
+        updateRoutingEngineAndValidity();
+    }, [props.availableRoutingCapabilities, props.routingParameters.routingModes]);
+
     const onValueChange = (path: keyof BatchCalculationParameters, newValue: { value: any; valid?: boolean }): void => {
         props.routingParameters[path] = newValue.value as never;
-        const { valid, errors } = isBatchParametersValid(props.routingParameters, maxParallelCalculations);
-        props.onUpdate(props.routingParameters, valid);
-        setErrors(errors);
+        updateRoutingEngineAndValidity();
         setUpdateCnt(updateCnt + 1);
     };
 
