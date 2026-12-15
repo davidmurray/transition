@@ -5,8 +5,21 @@ import valhallaService from '../valhalla/ValhallaService';
 import serverConfig from '../../config/server.config';
 
 export const getAvailableRoutingCapabilities = async (): Promise<RoutingEngineCapabilities[]> => {
-    const osrmModes = await osrmProcessManager.availableRoutingModes();
+    const osrmModesPromise = osrmProcessManager.availableRoutingModes();
     const capabilities: RoutingEngineCapabilities[] = [];
+
+    const valhallaModes = valhallaService.getAvailableRoutingModes();
+    const valhallaEnabled = serverConfig.routing.valhalla?.enabled === true;
+    // Only send a ping request if Valhalla is enabled. Otherwise, HTTP request timeout can hang the backend.
+    const valhallaAvailabilityPromise =
+        valhallaModes.length > 0 && valhallaEnabled
+            ? valhallaService.isAvailable()
+            : Promise.resolve(false);
+
+    const [osrmModes, valhallaIsAvailable] = await Promise.all([
+        osrmModesPromise,
+        valhallaAvailabilityPromise
+    ]);
 
     if (osrmModes.length > 0) {
         capabilities.push({
@@ -16,19 +29,12 @@ export const getAvailableRoutingCapabilities = async (): Promise<RoutingEngineCa
         });
     }
 
-    const valhallaModes = valhallaService.getAvailableRoutingModes();
-    const valhallaEnabled = serverConfig.routing.valhalla?.enabled === true;
-    if (valhallaModes.length > 0 && valhallaEnabled) {
-        // Only send a ping request if valhalla is enabled. Otherwise, we must wait until the timeout on the HTTP request expires
-        // which hangs the backend.
-        const valhallaIsAvailable = await valhallaService.isAvailable();
-        if (valhallaIsAvailable) {
-            capabilities.push({
-                engine: 'valhalla',
-                modes: valhallaModes,
-                methods: valhallaService.getSupportedCalculations()
-            });
-        }
+    if (valhallaModes.length > 0 && valhallaEnabled && valhallaIsAvailable) {
+        capabilities.push({
+            engine: 'valhalla',
+            modes: valhallaModes,
+            methods: valhallaService.getSupportedCalculations()
+        });
     }
 
     return capabilities;

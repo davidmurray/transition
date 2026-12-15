@@ -34,21 +34,20 @@ const routingModeIsAvailable = async function (routingMode: RoutingMode): Promis
 };
 
 const availableRoutingModes = async function (): Promise<RoutingMode[]> {
-    const availableRoutingModes: RoutingMode[] = [];
     const osrmServerModes = ServerConfig.getAllModesForEngine('osrmRouting');
-    for (const routingMode of osrmServerModes) {
-        if (!routingModes.includes(routingMode as RoutingMode)) {
-            console.log(`Mode ${routingMode} in osrmRouting preferences is not a routing mode, ignoring`);
-            continue;
-        }
+    const availabilityChecks = await Promise.all(
+        osrmServerModes.map(async (routingMode) => {
+            if (!routingModes.includes(routingMode as RoutingMode)) {
+                console.log(`Mode ${routingMode} in osrmRouting preferences is not a routing mode, ignoring`);
+                return false;
+            }
 
-        //TODO consider doing the calls in a promise.all()
-        if (await routingModeIsAvailable(routingMode as RoutingMode)) {
-            availableRoutingModes.push(routingMode as RoutingMode);
-        }
-    }
+            return routingModeIsAvailable(routingMode as RoutingMode);
+        })
+    );
+    const availableRoutingModes = osrmServerModes.filter((_routingMode, index) => availabilityChecks[index]);
     console.log('Number of Available Routing Modes: ' + availableRoutingModes.length);
-    return availableRoutingModes;
+    return availableRoutingModes as RoutingMode[];
 };
 
 function errorConfiguringMode(mode: RoutingMode, message: string) {
