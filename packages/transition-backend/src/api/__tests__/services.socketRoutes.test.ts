@@ -11,6 +11,7 @@ import TrError from 'chaire-lib-common/lib/utils/TrError';
 import * as Status from 'chaire-lib-common/lib/utils/Status';
 import osrmService from 'chaire-lib-backend/lib/utils/osrm/OSRMService';
 import valhallaService from 'chaire-lib-backend/lib/utils/valhalla/ValhallaService';
+import serverConfig from 'chaire-lib-backend/lib/config/server.config';
 import TestUtils from 'chaire-lib-common/lib/test/TestUtils';
 import trRoutingProcessManager from 'chaire-lib-backend/lib/utils/processManagers/TrRoutingProcessManager';
 import { TrRoutingConstants } from 'chaire-lib-common/lib/api/TrRouting';
@@ -53,6 +54,7 @@ jest.mock('chaire-lib-backend/lib/utils/valhalla/ValhallaService', () => ({
     tableFrom: jest.fn(),
     tableTo: jest.fn(),
     isochrone: jest.fn(),
+    isAvailable: jest.fn().mockResolvedValue(true),
     getAvailableRoutingModes: jest.fn().mockReturnValue(['walking', 'cycling', 'driving']),
     getSupportedCalculations: jest.fn().mockReturnValue(['route', 'tableFrom', 'tableTo', 'isochrone'])
 }));
@@ -60,6 +62,7 @@ const mockedValhallaRoute = valhallaService.route as jest.MockedFunction<typeof 
 const mockedValhallaTableFrom = valhallaService.tableFrom as jest.MockedFunction<typeof valhallaService.tableFrom>;
 const mockedValhallaTableTo = valhallaService.tableTo as jest.MockedFunction<typeof valhallaService.tableTo>;
 const mockedValhallaIsochrone = valhallaService.isochrone as jest.MockedFunction<typeof valhallaService.isochrone>;
+const mockedValhallaAvailable = valhallaService.isAvailable as jest.MockedFunction<typeof valhallaService.isAvailable>;
 const mockedValhallaSupportedCalculations = valhallaService.getSupportedCalculations as jest.MockedFunction<
     typeof valhallaService.getSupportedCalculations
 >;
@@ -93,11 +96,21 @@ const mockedCalculateMapWithPolygon = TransitAccessibilityMapCalculator.calculat
 const mockedEnqueue = ExecutableJob.prototype.enqueue = jest.fn().mockResolvedValue(true);
 const mockedRefresh = ExecutableJob.prototype.refresh = jest.fn().mockResolvedValue(true);
 
+const originalValhallaEnabled = serverConfig.routing.valhalla?.enabled;
+
 beforeEach(() => {
     jest.clearAllMocks();
+    serverConfig.routing.valhalla!.enabled = true;
+    mockedValhallaAvailable.mockResolvedValue(true);
 });
 
-describe('osrm service routes', () => {
+afterAll(() => {
+    if (originalValhallaEnabled !== undefined) {
+        serverConfig.routing.valhalla!.enabled = originalValhallaEnabled;
+    }
+});
+
+describe('routing engine services routes', () => {
     const points = [TestUtils.makePoint([-73, 45]), TestUtils.makePoint([-73.1, 45.1])];
     const routeParameters = {
         mode: 'walking',
@@ -210,6 +223,7 @@ describe('osrm service routes', () => {
     });
 
     test('Isochrone errors when no available engine supports it', (done) => {
+        serverConfig.routing.valhalla!.enabled = true;
         mockedOsrmSupportedCalculations.mockReturnValueOnce(['route', 'mapMatch', 'tableFrom', 'tableTo']);
         mockedValhallaSupportedCalculations.mockReturnValueOnce(['route', 'tableFrom', 'tableTo']);
 
