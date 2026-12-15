@@ -647,6 +647,7 @@
         "OverwriteDataSource": "Data source to overwrite",
         "errors": {
             "RoutingModesIsEmpty": "Please select at least one routing mode.",
+            "PolygonCalculationMethodIsInvalid": "The walking polygon calculation mode is invalid.",
             "NoRoutingEngineForSelectedModes": "No available routing engine supports all selected modes. Please adjust the selected modes.",
             "DepartureAndArrivalTimeAreBlank": "Departure or arrival time is required.",
             "DepartureAndArrivalTimeAreBothNotBlank": "Please provide departure time OR arrival time, but not both.",

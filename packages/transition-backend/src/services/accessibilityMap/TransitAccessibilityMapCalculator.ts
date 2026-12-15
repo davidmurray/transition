@@ -19,7 +19,11 @@ import { randomUUID } from 'crypto'; //TODO Only for console.time id, to me remo
 import PQueue from 'p-queue';
 import type { EventEmitter } from 'events';
 
-import type { AccessibilityMapAttributes, AccessibilityPolygonCalculationMethod } from 'transition-common/lib/services/accessibilityMap/TransitAccessibilityMapRouting';
+import {
+    isAccessibilityPolygonCalculationMethod,
+    type AccessibilityMapAttributes,
+    type AccessibilityPolygonCalculationMethod
+} from 'transition-common/lib/services/accessibilityMap/TransitAccessibilityMapRouting';
 import TrError from 'chaire-lib-common/lib/utils/TrError';
 import type { TrRoutingResultAccessibilityMap } from 'chaire-lib-common/lib/services/transitRouting/types';
 import type { AccessibilityMapQueryOptions } from 'chaire-lib-common/lib/api/TrRouting';
@@ -73,6 +77,12 @@ const isNumber = (val: any): val is number => {
 export const getAttributesOrDefault = (attributes: Partial<AccessibilityMapAttributes>) => {
     if (!attributes.locationGeojson) {
         throw 'There should be a valid location';
+    }
+    if (
+        attributes.polygonCalculationMethod !== undefined &&
+        !isAccessibilityPolygonCalculationMethod(attributes.polygonCalculationMethod)
+    ) {
+        throw new Error(`Invalid polygonCalculationMethod: ${String(attributes.polygonCalculationMethod)}`);
     }
     return {
         departureTimeSecondsSinceMidnight: attributes.departureTimeSecondsSinceMidnight,
