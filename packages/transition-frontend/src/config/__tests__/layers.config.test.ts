@@ -32,6 +32,10 @@ describe('Layers configuration', () => {
 
         expect(sectionLayers.accessibilityMap).toBeDefined();
         expect(sectionLayers.accessibilityMap.length).toBeGreaterThan(0);
+
+        expect(sectionLayers.serviceCoverage).toEqual(
+            expect.arrayContaining(['serviceCoveragePolygons', 'serviceCoveragePolygonStrokes'])
+        );
     });
 
     test('Sections should include required layers for that section', () => {

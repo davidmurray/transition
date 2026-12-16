@@ -12,6 +12,7 @@ import TransitScenariosPanel from '../forms/scenario/TransitScenarioPanel';
 import TransitServicesPanel from '../forms/service/TransitServicePanel';
 import TransitRoutingForm from '../forms/transitRouting/TransitRoutingForm';
 import TransitAccessibilityMapForm from '../forms/accessibilityMap/AccessibilityMapForm';
+import ServiceCoverageForm from '../forms/serviceCoverage/ServiceCoverageForm';
 import AccessibilityComparisonForm from '../forms/accessibilityComparison/AccessibilityComparisonForm';
 import ScenarioComparisonPanel from '../forms/comparison/ScenarioComparisonPanel';
 import GtfsImportForm from '../forms/gtfs/GtfsImportForm';
@@ -58,6 +59,10 @@ const RightPanel: React.FunctionComponent<RightPanelProps> = (props: RightPanelP
             )}
 
             {props.activeSection === 'comparison' && <ScenarioComparisonPanel />}
+
+            {props.activeSection === 'serviceCoverage' && (
+                <ServiceCoverageForm availableCoverageCapabilities={availableRoutingCapabilities} />
+            )}
 
             {props.activeSection === 'gtfsImport' && serviceLocator.socketEventManager && <GtfsImportForm />}
 

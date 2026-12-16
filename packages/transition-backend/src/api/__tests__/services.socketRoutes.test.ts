@@ -20,6 +20,9 @@ import { ExecutableJob } from '../../services/executableJob/ExecutableJob';
 import jobsDbQueries from '../../models/db/jobs.db.queries';
 import Users from 'chaire-lib-backend/lib/services/users/users';
 import { TransitAccessibilityMapCalculator } from '../../services/accessibilityMap/TransitAccessibilityMapCalculator';
+import TransitServiceCoverage from 'transition-common/lib/services/serviceCoverage/TransitServiceCoverage';
+import { TransitServiceCoverageCalculator } from '../../services/serviceCoverage/TransitServiceCoverageCalculator';
+import type { TransitServiceCoverageResult } from 'transition-common/lib/services/serviceCoverage/TransitServiceCoverage';
 import { TripRoutingQueryAttributes } from 'chaire-lib-common/src/services/routing/types';
 import { CsvFileAndMapping } from 'transition-common/lib/services/csv';
 import type * as RoutingService from 'chaire-lib-common/lib/services/routing/RoutingService';
@@ -92,6 +95,15 @@ jest.mock('../../services/accessibilityMap/TransitAccessibilityMapCalculator', (
     }
 }))
 const mockedCalculateMapWithPolygon = TransitAccessibilityMapCalculator.calculateWithPolygons as jest.MockedFunction<typeof TransitAccessibilityMapCalculator.calculateWithPolygons>;
+
+jest.mock('../../services/serviceCoverage/TransitServiceCoverageCalculator', () => ({
+    TransitServiceCoverageCalculator: {
+        calculateWithPolygons: jest.fn()
+    }
+}));
+const mockedCalculateServiceCoverage = TransitServiceCoverageCalculator.calculateWithPolygons as jest.MockedFunction<
+    typeof TransitServiceCoverageCalculator.calculateWithPolygons
+>;
 
 const mockedEnqueue = ExecutableJob.prototype.enqueue = jest.fn().mockResolvedValue(true);
 const mockedRefresh = ExecutableJob.prototype.refresh = jest.fn().mockResolvedValue(true);
@@ -545,4 +557,37 @@ describe('accessibility map calculation routes', () => {
         });
     });
 
+});
+
+describe('service coverage calculation routes', () => {
+    test('rejects invalid service coverage attributes', (done) => {
+        const coverage = new TransitServiceCoverage();
+        socketStub.emit('serviceCoverage.calculateWithPolygons', coverage.attributes, {}, (status) => {
+            expect(Status.isStatusError(status)).toBe(true);
+            expect(status.error).toEqual([
+                'transit:transitRouting:errors:ScenarioIsMissing',
+                'transit:serviceCoverage:errors:DistanceFromNodesIsRequired'
+            ]);
+            done();
+        });
+    });
+
+    test('returns polygons for valid service coverage attributes', (done) => {
+        const coverage = new TransitServiceCoverage({
+            scenarioId: 'scenario-id',
+            distanceFromNodesMeters: 500,
+            polygonCalculationMethod: 'buffer'
+        });
+        const result: TransitServiceCoverageResult = {
+            polygons: { type: 'FeatureCollection', features: [] }
+        };
+        mockedCalculateServiceCoverage.mockResolvedValue(result);
+
+        socketStub.emit('serviceCoverage.calculateWithPolygons', coverage.attributes, {}, (status) => {
+            expect(Status.isStatusOk(status)).toBe(true);
+            expect(Status.unwrap(status)).toEqual(result);
+            expect(mockedCalculateServiceCoverage).toHaveBeenCalledWith(coverage.attributes);
+            done();
+        });
+    });
 });

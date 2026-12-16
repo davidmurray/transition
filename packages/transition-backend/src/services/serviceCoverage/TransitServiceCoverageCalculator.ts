@@ -1,0 +1,94 @@
+/*
+ * Copyright 2026, Polytechnique Montreal and contributors
+ *
+ * This file is licensed under the MIT License.
+ * License text available at https://opensource.org/licenses/MIT
+ */
+
+import knex from 'chaire-lib-backend/lib/config/shared/db.config';
+import TransitServiceCoverage, {
+    type TransitServiceCoverageCalculationAttributes,
+    type TransitServiceCoverageResult
+} from 'transition-common/lib/services/serviceCoverage/TransitServiceCoverage';
+import nodeDbQueries from '../../models/db/transitNodes.db.queries';
+import { unionCircles } from '../../models/db/geometryUtils.db.queries';
+
+interface ServedNodeQueryResult {
+    rows: Array<{ node_id: string }>;
+}
+
+export class TransitServiceCoverageCalculator {
+    static async calculateWithPolygons(
+        attributes: TransitServiceCoverageCalculationAttributes
+    ): Promise<TransitServiceCoverageResult> {
+        const coverage = new TransitServiceCoverage(attributes);
+        if (!coverage.validate()) {
+            throw new Error(`Invalid service coverage attributes: ${coverage.errors.join(', ')}`);
+        }
+        if (coverage.attributes.polygonCalculationMethod !== 'buffer') {
+            throw new Error('Isochrone polygons are not implemented for service coverage');
+        }
+
+        const { scenarioId, distanceFromNodesMeters } = attributes;
+
+        const { rows } = await knex.raw<ServedNodeQueryResult>(
+            `
+            SELECT DISTINCT p.nodes[node_index.i] AS node_id
+            FROM tr_transit_scenarios AS scenario
+            JOIN tr_transit_scenario_services AS scenario_service
+                ON scenario_service.scenario_id = scenario.id
+            JOIN tr_transit_schedules AS schedule
+                ON schedule.service_id = scenario_service.service_id
+            JOIN tr_transit_schedule_periods AS schedule_period
+                ON schedule_period.schedule_id = schedule.id
+            JOIN tr_transit_schedule_trips AS trip
+                ON trip.schedule_period_id = schedule_period.id
+            JOIN tr_transit_paths AS p
+                ON p.id = trip.path_id
+            CROSS JOIN LATERAL generate_subscripts(p.nodes, 1) AS node_index(i)
+            WHERE scenario.id = ?
+              AND (
+                  trip.nodes_can_board[node_index.i] IS TRUE
+                  OR
+                  trip.nodes_can_unboard[node_index.i] IS TRUE
+              )
+            `,
+            [scenarioId]
+        );
+        const servedNodeIds = rows.map(({ node_id }) => node_id);
+        if (servedNodeIds.length === 0) {
+            return { polygons: { type: 'FeatureCollection', features: [] } };
+        }
+
+        const nodes = await nodeDbQueries.geojsonCollection({ nodeIds: servedNodeIds });
+        const circles = nodes.features.flatMap(({ geometry }) => {
+            if (!geometry || geometry.type !== 'Point') {
+                return [];
+            }
+
+            const longitude = geometry.coordinates[0];
+            const latitude = geometry.coordinates[1];
+            if (typeof longitude !== 'number' || typeof latitude !== 'number') {
+                return [];
+            }
+
+            const center: [number, number] = [longitude, latitude];
+            return [{ center, radiusKm: distanceFromNodesMeters / 1000 }];
+        });
+        const coordinates = await unionCircles(circles);
+        const polygons: TransitServiceCoverageResult['polygons'] = {
+            type: 'FeatureCollection',
+            features:
+                coordinates.length > 0
+                    ? [
+                        {
+                            type: 'Feature',
+                            geometry: { type: 'MultiPolygon', coordinates },
+                            properties: {}
+                        }
+                    ]
+                    : []
+        };
+        return { polygons };
+    }
+}

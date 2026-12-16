@@ -820,6 +820,14 @@
         "ScenarioAlternatives": "Alternative paths for scenario {{scenarioNumber}}",
         "ScenarioError": "Error for scenario {{scenarioNumber}}:"
     },
+    "serviceCoverage": {
+        "ServiceCoverage": "Service coverage analysis",
+        "ServiceCoverageDistanceFromNodesMeters": "Maximum distance from a served node (meters)",
+        "errors": {
+            "DistanceFromNodesIsRequired": "Distance from served nodes is required.",
+            "DistanceFromNodesIsInvalid": "Distance from served nodes must be between 1 and 20,000 meters."
+        }
+    },
     "accessibilityComparison": {
         "Title": "Accessibility map comparison",
         "Legend": "Legend",

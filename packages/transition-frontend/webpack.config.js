@@ -117,6 +117,12 @@ module.exports = (env) => {
                     exclude: /node_modules/
                 },
                 {
+                    test: /\.js$/,
+                    enforce: 'pre',
+                    exclude: /node_modules/,
+                    use: ['source-map-loader']
+                },
+                {
                     test: /\.(ttf|woff2|woff|eot|svg)$/,
                     type: 'asset'
                 },
@@ -217,7 +223,7 @@ module.exports = (env) => {
             },
             fallback: { path: false }
         },
-        devtool: isProduction ? 'cheap-source-map' : 'eval-source-map',
+        devtool: 'source-map',
         devServer: {
             contentBase: publicDirectory,
             historyApiFallback: true,

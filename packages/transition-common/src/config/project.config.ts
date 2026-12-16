@@ -40,6 +40,11 @@ const defaultSectionsConfig = {
         iconWhite: '/dist/images/icons/transit/comparison_white.svg',
         iconBlack: '/dist/images/icons/transit/comparison_black.svg'
     },
+    serviceCoverage: {
+        localizedTitle: 'transit:serviceCoverage:ServiceCoverage',
+        iconWhite: '/dist/images/icons/transit/comparison_white.svg',
+        iconBlack: '/dist/images/icons/transit/comparison_black.svg'
+    },
     accessibilityMap: {
         localizedTitle: 'main:AccessibilityMap',
         iconWhite: '/dist/images/icons/interface/accessibility_map_white.svg',

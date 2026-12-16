@@ -48,6 +48,7 @@ export const sectionLayers = {
     services: ['transitPathsForServices'],
     routing: ['routingPaths', 'routingPoints'],
     comparison: ['routingPaths', 'routingPathsAlternate', 'routingPoints'],
+    serviceCoverage: ['serviceCoveragePolygons', 'serviceCoveragePolygonStrokes', 'routingPaths', 'routingPoints'],
     accessibilityMap: ['accessibilityMapPolygons', 'accessibilityMapPolygonStrokes', 'accessibilityMapPoints'],
     accessibilityComparison: ['accessibilityMapPolygons', 'accessibilityMapPolygonStrokes', 'accessibilityMapPoints'],
     gtfsImport: [
@@ -151,6 +152,26 @@ const layersConfig = {
     },
 
     accessibilityMapPolygonStrokes: {
+        type: 'line',
+        paint: {
+            'line-color': 'rgba(255,255,255,1.0)',
+            'line-opacity': 0.2,
+            'line-width': 1.5
+        }
+    },
+
+    serviceCoveragePolygons: {
+        type: 'fill',
+        paint: {
+            'fill-color': {
+                property: 'color',
+                type: 'identity'
+            },
+            'fill-opacity': 0.2
+        }
+    },
+
+    serviceCoveragePolygonStrokes: {
         type: 'line',
         paint: {
             'line-color': 'rgba(255,255,255,1.0)',

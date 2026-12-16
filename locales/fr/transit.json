@@ -820,6 +820,14 @@
         "ScenarioAlternatives": "Parcours alternatifs pour le scénario {{scenarioNumber}}",
         "ScenarioError": "Erreur pour le scénario {{scenarioNumber}}:"
     },
+    "serviceCoverage": {
+        "ServiceCoverage": "Analyse de la couverture de service",
+        "ServiceCoverageDistanceFromNodesMeters": "Distance maximale depuis un noeud desservi (mètres)",
+        "errors": {
+            "DistanceFromNodesIsRequired": "La distance depuis les noeuds desservis est requise.",
+            "DistanceFromNodesIsInvalid": "La distance depuis les noeuds desservis doit être entre 1 et 20 000 mètres.",
+        }
+    },
     "accessibilityComparison": {
         "Title": "Comparaison de cartes d'accessibilité",
         "Legend": "Légende",

@@ -20,6 +20,11 @@ import { DEFAULT_ROUTING_ENGINE } from 'chaire-lib-common/lib/services/routing/R
 import type * as RoutingService from 'chaire-lib-common/lib/services/routing/RoutingService';
 
 import type { AccessibilityMapAttributes } from 'transition-common/lib/services/accessibilityMap/TransitAccessibilityMapRouting';
+import TransitServiceCoverage, {
+    type TransitServiceCoverageCalculationAttributes,
+    type TransitServiceCoverageCalculationOptions,
+    type TransitServiceCoverageResult
+} from 'transition-common/lib/services/serviceCoverage/TransitServiceCoverage';
 import type {
     BatchRoutingOdDemandFromCsvAttributes,
     TransitDemandFromCsvAccessMapAttributes
@@ -43,6 +48,7 @@ import type {
     TransitAccessibilityMapComparisonResult
 } from 'transition-common/lib/services/accessibilityMap/TransitAccessibilityMapResult';
 import { ExecutableJobUtils } from '../services/executableJob/ExecutableJobUtils';
+import { TransitServiceCoverageCalculator } from '../services/serviceCoverage/TransitServiceCoverageCalculator';
 
 // TODO The socket routes should validate parameters as even typescript cannot guarantee the types over the network
 // TODO Add more unit tests as the called methods are cleaned up
@@ -240,6 +246,32 @@ export default function (socket: EventEmitter, userId?: number) {
             callback(Status.createError(TrError.isTrError(error) ? error.message : error));
         }
     });
+
+    socket.on(
+        'serviceCoverage.calculateWithPolygons',
+        async (
+            coverageAttributes: TransitServiceCoverageCalculationAttributes,
+            options: TransitServiceCoverageCalculationOptions,
+            callback: (status: Status.Status<TransitServiceCoverageResult>) => void
+        ) => {
+            const coverage = new TransitServiceCoverage(coverageAttributes);
+            if (!coverage.validate()) {
+                callback(Status.createError(coverage.errors));
+                return;
+            }
+            try {
+                const results = await TransitServiceCoverageCalculator.calculateWithPolygons(coverageAttributes);
+                callback(Status.createOk(results));
+            } catch (error) {
+                console.error(error);
+                callback(
+                    Status.createError(
+                        error instanceof Error ? error.message : 'Error occurred while calculating service coverage'
+                    )
+                );
+            }
+        }
+    );
 
     socket.on(
         'accessibiliyMap.calculateWithPolygons',
