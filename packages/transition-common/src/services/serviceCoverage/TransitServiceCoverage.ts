@@ -31,6 +31,8 @@ export interface TransitServiceCoverageCalculationAttributes extends GenericAttr
     scenarioId?: string;
     distanceFromNodesMeters?: number | null;
     polygonCalculationMethod?: AccessibilityPolygonCalculationMethod;
+    calculatePopulation?: boolean;
+    populationDataSourceName?: string;
 }
 
 

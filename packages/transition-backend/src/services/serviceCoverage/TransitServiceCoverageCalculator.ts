@@ -12,6 +12,7 @@ import TransitServiceCoverage, {
 } from 'transition-common/lib/services/serviceCoverage/TransitServiceCoverage';
 import nodeDbQueries from '../../models/db/transitNodes.db.queries';
 import { unionCircles } from '../../models/db/geometryUtils.db.queries';
+import censusDbQueries from '../../models/db/census.db.queries';
 
 interface ServedNodeQueryResult {
     rows: Array<{ node_id: string }>;
@@ -29,7 +30,11 @@ export class TransitServiceCoverageCalculator {
             throw new Error('Isochrone polygons are not implemented for service coverage');
         }
 
-        const { scenarioId, distanceFromNodesMeters } = attributes;
+        const { scenarioId, distanceFromNodesMeters } = coverage.attributes;
+
+        if (scenarioId == null || distanceFromNodesMeters == null) {
+            throw new Error('Missing required service coverage attributes');
+        }
 
         const { rows } = await knex.raw<ServedNodeQueryResult>(
             `
@@ -76,6 +81,16 @@ export class TransitServiceCoverageCalculator {
             return [{ center, radiusKm: distanceFromNodesMeters / 1000 }];
         });
         const coordinates = await unionCircles(circles);
+
+        let populationData: { population: number | null; dataSourceAreaRatio: number } | undefined;
+
+        if (attributes.calculatePopulation && attributes.populationDataSourceName && coordinates.length > 0) {
+            populationData = await censusDbQueries.getPopulationInPolygon(
+                { type: 'MultiPolygon', coordinates },
+                attributes.populationDataSourceName
+            );
+        }
+
         const polygons: TransitServiceCoverageResult['polygons'] = {
             type: 'FeatureCollection',
             features:
@@ -84,11 +99,14 @@ export class TransitServiceCoverageCalculator {
                         {
                             type: 'Feature',
                             geometry: { type: 'MultiPolygon', coordinates },
-                            properties: {}
+                            properties: {
+                                populationData
+                            }
                         }
                     ]
                     : []
         };
+
         return { polygons };
     }
 }
