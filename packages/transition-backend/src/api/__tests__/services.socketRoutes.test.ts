@@ -19,6 +19,7 @@ import { ExecutableJob } from '../../services/executableJob/ExecutableJob';
 import jobsDbQueries from '../../models/db/jobs.db.queries';
 import Users from 'chaire-lib-backend/lib/services/users/users';
 import { TransitAccessibilityMapCalculator } from '../../services/accessibilityMap/TransitAccessibilityMapCalculator';
+import { TransitServiceCoverageCalculator } from '../../services/serviceCoverage/TransitServiceCoverageCalculator';
 import { TripRoutingQueryAttributes } from 'chaire-lib-common/src/services/routing/types';
 import { CsvFileAndMapping } from 'transition-common/lib/services/csv';
 import type * as RoutingService from 'chaire-lib-common/lib/services/routing/RoutingService';
@@ -94,6 +95,15 @@ jest.mock('../../services/accessibilityMap/TransitAccessibilityMapCalculator', (
     }
 }))
 const mockedCalculateMapWithPolygon = TransitAccessibilityMapCalculator.calculateWithPolygons as jest.MockedFunction<typeof TransitAccessibilityMapCalculator.calculateWithPolygons>;
+
+jest.mock('../../services/serviceCoverage/TransitServiceCoverageCalculator', () => ({
+    TransitServiceCoverageCalculator: {
+        calculateWithPolygons: jest.fn()
+    }
+}));
+const mockedCalculateServiceCoverage = TransitServiceCoverageCalculator.calculateWithPolygons as jest.MockedFunction<
+    typeof TransitServiceCoverageCalculator.calculateWithPolygons
+>;
 
 const mockedEnqueue = ExecutableJob.prototype.enqueue = jest.fn().mockResolvedValue(true);
 const mockedRefresh = ExecutableJob.prototype.refresh = jest.fn().mockResolvedValue(true);
@@ -539,4 +549,37 @@ describe('accessibility map calculation routes', () => {
         });
     });
 
+});
+
+describe('service coverage calculation route', () => {
+    const attributes = {
+        scenarioId: 'scenario-id',
+        distanceFromNodesMeters: 500,
+        polygonCalculationMethod: 'buffer' as const
+    };
+    const result = {
+        polygons: {
+            type: 'FeatureCollection' as const,
+            features: []
+        }
+    };
+
+    test('calculates service coverage and returns the result', (done) => {
+        mockedCalculateServiceCoverage.mockResolvedValueOnce(result);
+        socketStub.emit('serviceCoverage.calculateWithPolygons', attributes, (response) => {
+            expect(mockedCalculateServiceCoverage).toHaveBeenCalledWith(attributes);
+            expect(Status.isStatusOk(response)).toBe(true);
+            expect(Status.unwrap(response)).toEqual(result);
+            done();
+        });
+    });
+
+    test('returns an error when service coverage calculation fails', (done) => {
+        mockedCalculateServiceCoverage.mockRejectedValueOnce(new Error('Coverage calculation failed'));
+        socketStub.emit('serviceCoverage.calculateWithPolygons', attributes, (response) => {
+            expect(Status.isStatusError(response)).toBe(true);
+            expect(response.error).toBe('Coverage calculation failed');
+            done();
+        });
+    });
 });

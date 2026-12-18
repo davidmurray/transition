@@ -14,6 +14,7 @@ import serviceLocator from 'chaire-lib-common/lib/utils/ServiceLocator';
 import LoadingPage from 'chaire-lib-frontend/lib/components/pages/LoadingPage';
 import InputWrapper from 'chaire-lib-frontend/lib/components/input/InputWrapper';
 import InputSelect from 'chaire-lib-frontend/lib/components/input/InputSelect';
+import InputMultiselect from 'chaire-lib-frontend/lib/components/input/InputMultiselect';
 import InputRadio from 'chaire-lib-frontend/lib/components/input/InputRadio';
 import InputStringFormatted from 'chaire-lib-frontend/lib/components/input/InputStringFormatted';
 import Button from 'chaire-lib-frontend/lib/components/input/Button';
@@ -24,18 +25,20 @@ import type { MapUpdateLayerEventType } from 'chaire-lib-frontend/lib/services/m
 
 import type { RoutingEngineCapabilities } from 'chaire-lib-common/lib/services/routing/RoutingService';
 import type ScenarioCollection from 'transition-common/lib/services/scenario/ScenarioCollection';
+import type Line from 'transition-common/lib/services/line/Line';
+import lineModes from 'transition-common/lib/config/lineModes';
 import { _toInteger } from 'chaire-lib-common/lib/utils/LodashExtensions';
 import { _toBool } from 'chaire-lib-common/lib/utils/LodashExtensions';
 import _toString from 'lodash/toString';
 import TransitServiceCoverage, {
     MAX_DISTANCE_FROM_NODES_METERS,
-    TransitServiceCoverageResult,
+    type TransitServiceCoverageResult,
     type TransitServiceCoverageCalculationAttributes
 } from 'transition-common/lib/services/serviceCoverage/TransitServiceCoverage';
 import { calculateServiceCoverageMap } from '../../../services/serviceCoverage/ServiceCoverageUtils';
 
 export interface ServiceCoverageFormProps {
-    availableCoverageCapabilities?: RoutingEngineCapabilities[];
+    availableRoutingCapabilities?: RoutingEngineCapabilities[];
 }
 
 interface ServiceCoverageFormState extends ChangeEventsState<TransitServiceCoverage> {
@@ -200,6 +203,28 @@ class ServiceCoverageForm extends ChangeEventsForm<
             value: scenario.id,
             label: scenario.toString(false)
         }));
+        const coverage = this.state.object;
+        const allAgencies = serviceLocator.collectionManager.get('agencies');
+        const agenciesChoices = allAgencies
+            ? allAgencies.features.map((agency) => ({
+                value: agency.id,
+                label: agency.toString()
+            }))
+            : [];
+        const allLines = serviceLocator.collectionManager.get('lines');
+        const linesChoices = allLines
+            ? allLines.features.map((line: Line) => {
+                const agencyAcronym = allAgencies?.getById(line.attributes.agency_id)?.attributes.acronym;
+                return {
+                    value: line.id,
+                    label: agencyAcronym ? `${line.toString()} (${agencyAcronym})` : line.toString()
+                };
+            })
+            : [];
+        const modesChoices = lineModes.map((mode) => ({
+            value: mode.value,
+            label: this.props.t(`transit:transitLine:modes:${mode.value}`)
+        }));
         const polygonCalculationMethods = [
             {
                 value: 'buffer',
@@ -207,7 +232,7 @@ class ServiceCoverageForm extends ChangeEventsForm<
             }
         ];
         if (
-            this.props.availableCoverageCapabilities?.some(
+            this.props.availableRoutingCapabilities?.some(
                 ({ methods, modes }) => methods.includes('isochrone') && modes.includes('walking')
             )
         ) {
@@ -217,10 +242,10 @@ class ServiceCoverageForm extends ChangeEventsForm<
             });
         }
 
-        const coverage = this.state.object;
         const coverageId = coverage.getId();
 
         const zonesDataSources = this.getZonesDataSource(this.state.dataSourceCollection);
+        const population = this.state.currentResult?.polygons.features[0]?.properties?.populationData?.population;
 
         return (
             <form id="tr__form-transit-service-coverage" className="apptr__form">
@@ -315,6 +340,92 @@ class ServiceCoverageForm extends ChangeEventsForm<
                     </InputWrapper>
                 )}
                 </Collapsible>
+                <Collapsible trigger={this.props.t('form:advancedFields')} transitionTime={100}>
+                    {agenciesChoices.length > 0 && (
+                        <div className="apptr__form-input-container">
+                            <label className="_flex">{this.props.t('transit:transitScenario:OnlyAgencies')}</label>
+                            <InputMultiselect
+                                choices={agenciesChoices}
+                                t={this.props.t}
+                                id={`formFieldTransitServiceCoverageOnlyAgencies${coverageId}`}
+                                value={coverage.attributes.only_agencies ?? []}
+                                onValueChange={(event) =>
+                                    this.updateCoverage({ only_agencies: event.target.value })
+                                }
+                            />
+                        </div>
+                    )}
+                    {agenciesChoices.length > 0 && (
+                        <div className="apptr__form-input-container">
+                            <label className="_flex">{this.props.t('transit:transitScenario:ExceptAgencies')}</label>
+                            <InputMultiselect
+                                choices={agenciesChoices}
+                                t={this.props.t}
+                                id={`formFieldTransitServiceCoverageExceptAgencies${coverageId}`}
+                                value={coverage.attributes.except_agencies ?? []}
+                                onValueChange={(event) =>
+                                    this.updateCoverage({ except_agencies: event.target.value })
+                                }
+                            />
+                        </div>
+                    )}
+                    {linesChoices.length > 0 && (
+                        <div className="apptr__form-input-container">
+                            <label className="_flex">{this.props.t('transit:transitScenario:OnlyLines')}</label>
+                            <InputMultiselect
+                                choices={linesChoices}
+                                t={this.props.t}
+                                id={`formFieldTransitServiceCoverageOnlyLines${coverageId}`}
+                                value={coverage.attributes.only_lines ?? []}
+                                onValueChange={(event) =>
+                                    this.updateCoverage({ only_lines: event.target.value })
+                                }
+                            />
+                        </div>
+                    )}
+                    {linesChoices.length > 0 && (
+                        <div className="apptr__form-input-container">
+                            <label className="_flex">{this.props.t('transit:transitScenario:ExceptLines')}</label>
+                            <InputMultiselect
+                                choices={linesChoices}
+                                t={this.props.t}
+                                id={`formFieldTransitServiceCoverageExceptLines${coverageId}`}
+                                value={coverage.attributes.except_lines ?? []}
+                                onValueChange={(event) =>
+                                    this.updateCoverage({ except_lines: event.target.value })
+                                }
+                            />
+                        </div>
+                    )}
+                    {modesChoices.length > 0 && (
+                        <div className="apptr__form-input-container">
+                            <label className="_flex">{this.props.t('transit:transitScenario:OnlyModes')}</label>
+                            <InputMultiselect
+                                choices={modesChoices}
+                                t={this.props.t}
+                                id={`formFieldTransitServiceCoverageOnlyModes${coverageId}`}
+                                value={coverage.attributes.only_modes ?? []}
+                                onValueChange={(event) =>
+                                    this.updateCoverage({ only_modes: event.target.value })
+                                }
+                            />
+                        </div>
+                    )}
+                    {modesChoices.length > 0 && (
+                        <div className="apptr__form-input-container">
+                            <label className="_flex">{this.props.t('transit:transitScenario:ExceptModes')}</label>
+                            <InputMultiselect
+                                choices={modesChoices}
+                                t={this.props.t}
+                                id={`formFieldTransitServiceCoverageExceptModes${coverageId}`}
+                                value={coverage.attributes.except_modes ?? []}
+                                onValueChange={(event) =>
+                                    this.updateCoverage({ except_modes: event.target.value })
+                                }
+                            />
+                        </div>
+                    )}
+                </Collapsible>
                 {this.state.errors.length > 0 && <FormErrors errors={this.state.errors} />}
                 <div>
                     <div className="tr__form-buttons-container">
@@ -347,12 +458,19 @@ class ServiceCoverageForm extends ChangeEventsForm<
                         </span>
                     </div>
                 </div>
-                {this.state.currentResult && 
-                    <div>{this.state.currentResult.polygons.features[0].properties?.populationData.population}</div>
-                }
+                {typeof population === 'number' && (
+                    <table className="_statistics">
+                        <tbody>
+                            <tr>
+                                <th>{this.props.t('transit:transitRouting:AccessibilityMapPopulation')}</th>
+                                <td>{population.toLocaleString(this.props.i18n.language)}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                )}
             </form>
         );
     }
 }
 
-export default withTranslation(['transit', 'main'])(ServiceCoverageForm);
+export default withTranslation(['transit', 'main', 'form'])(ServiceCoverageForm);

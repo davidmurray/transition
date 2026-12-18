@@ -12,6 +12,7 @@ import {
 } from '../accessibilityMap/TransitAccessibilityMapRouting';
 
 export const MAX_DISTANCE_FROM_NODES_METERS = 20000;
+export const DEFAULT_DISTANCE_FROM_NODES_METERS = 500;
 
 export interface TransitServiceCoverageCalculationOptions {
     isCancelled?: (() => boolean) | false;
@@ -33,6 +34,12 @@ export interface TransitServiceCoverageCalculationAttributes extends GenericAttr
     polygonCalculationMethod?: AccessibilityPolygonCalculationMethod;
     calculatePopulation?: boolean;
     populationDataSourceName?: string;
+    only_agencies?: string[];
+    except_agencies?: string[];
+    only_lines?: string[];
+    except_lines?: string[];
+    only_modes?: string[];
+    except_modes?: string[];
 }
 
 
@@ -46,6 +53,7 @@ class TransitServiceCoverage extends ObjectWithHistory<TransitServiceCoverageCal
         super(
             {
                 ...attributes,
+                distanceFromNodesMeters: attributes.distanceFromNodesMeters ?? DEFAULT_DISTANCE_FROM_NODES_METERS,
                 polygonCalculationMethod: attributes.polygonCalculationMethod ?? 'buffer'
             },
             isNew

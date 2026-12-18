@@ -39,6 +39,11 @@ import type {
 } from 'transition-common/lib/services/accessibilityMap/types';
 import { TransitAccessibilityMapCalculator } from '../services/accessibilityMap/TransitAccessibilityMapCalculator';
 import type {
+    TransitServiceCoverageCalculationAttributes,
+    TransitServiceCoverageResult
+} from 'transition-common/lib/services/serviceCoverage/TransitServiceCoverage';
+import { TransitServiceCoverageCalculator } from '../services/serviceCoverage/TransitServiceCoverageCalculator';
+import type {
     TransitAccessibilityMapWithPolygonResult,
     TransitAccessibilityMapComparisonResult
 } from 'transition-common/lib/services/accessibilityMap/TransitAccessibilityMapResult';
@@ -260,6 +265,26 @@ export default function (socket: EventEmitter, userId?: number) {
                 callback(
                     Status.createError(
                         error instanceof Error ? error.message : 'Error occurred while calculating route'
+                    )
+                );
+            }
+        }
+    );
+
+    socket.on(
+        'serviceCoverage.calculateWithPolygons',
+        async (
+            attributes: TransitServiceCoverageCalculationAttributes,
+            callback: (status: Status.Status<TransitServiceCoverageResult>) => void
+        ) => {
+            try {
+                const result = await TransitServiceCoverageCalculator.calculateWithPolygons(attributes);
+                callback(Status.createOk(result));
+            } catch (error) {
+                console.error(error);
+                callback(
+                    Status.createError(
+                        error instanceof Error ? error.message : 'Error calculating service coverage'
                     )
                 );
             }

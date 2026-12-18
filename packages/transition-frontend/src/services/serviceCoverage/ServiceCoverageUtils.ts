@@ -13,7 +13,6 @@ export const calculateServiceCoverageMap = async (
         serviceLocator.socketEventManager.emit(
             'serviceCoverage.calculateWithPolygons',
             coverage.attributes,
-            options,
             (mapResult: Status.Status<TransitServiceCoverageResult>) => {
                 if (options.isCancelled && options.isCancelled()) {
                     reject('Cancelled');

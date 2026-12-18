@@ -19,6 +19,8 @@ import GtfsExportForm from '../forms/gtfs/GtfsExportForm';
 import serviceLocator from 'chaire-lib-common/lib/utils/ServiceLocator';
 import type { PanelSectionProps } from 'chaire-lib-frontend/lib/services/dashboard/DashboardContribution';
 import PreferencesPanel from '../forms/preferences/PreferencesEdit';
+import TransitServiceCoverage from 'transition-common/lib/services/serviceCoverage/TransitServiceCoverage';
+import ServiceCoverageForm from '../forms/serviceCoverage/ServiceCoverageForm';
 
 interface RightPanelProps extends PanelSectionProps {
     parentRef?: React.RefObject<HTMLDivElement>;
@@ -58,6 +60,10 @@ const RightPanel: React.FunctionComponent<RightPanelProps> = (props: RightPanelP
             )}
 
             {props.activeSection === 'comparison' && <ScenarioComparisonPanel />}
+
+            {props.activeSection === 'serviceCoverage' && <ServiceCoverageForm 
+                availableRoutingCapabilities={availableRoutingCapabilities}
+            />}
 
             {props.activeSection === 'gtfsImport' && serviceLocator.socketEventManager && <GtfsImportForm />}
 
