@@ -440,19 +440,19 @@ const TransitRoutingForm: React.FC<TransitRoutingFormProps> = (props) => {
                                 />
                             </InputWrapper>
                             <Collapsible trigger={t('form:advancedFields')} transitionTime={100}>
-                            <div className="tr__form-section">
-                                <div className="apptr__form-input-container _two-columns">
-                                    <label>{t('transit:transitRouting:RoutingEngine')}</label>
-                                    <InputSelect
-                                        id={'formFieldTransitRoutingEngine'}
-                                        value={selectedRoutingEngine}
-                                        choices={routingEnginesChoices}
-                                        noBlank={true}
-                                        onValueChange={(e) => onValueChange('engine', { value: e.target.value })}
-                                    />
+                                <div className="tr__form-section">
+                                    <div className="apptr__form-input-container _two-columns">
+                                        <label>{t('transit:transitRouting:RoutingEngine')}</label>
+                                        <InputSelect
+                                            id={'formFieldTransitRoutingEngine'}
+                                            value={selectedRoutingEngine}
+                                            choices={routingEnginesChoices}
+                                            noBlank={true}
+                                            onValueChange={(e) => onValueChange('engine', { value: e.target.value })}
+                                        />
+                                    </div>
                                 </div>
-                            </div>
-                        </Collapsible>
+                            </Collapsible>
                             <div className="tr__form-buttons-container">
                                 <Button
                                     size="small"

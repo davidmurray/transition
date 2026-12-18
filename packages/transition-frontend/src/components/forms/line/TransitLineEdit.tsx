@@ -36,7 +36,7 @@ import type AgencyCollection from 'transition-common/lib/services/agency/AgencyC
 import Preferences from 'chaire-lib-common/lib/config/Preferences';
 import type { EventManager } from 'chaire-lib-common/lib/services/events/EventManager';
 import type { MapUpdateLayerEventType } from 'chaire-lib-frontend/lib/services/map/events/MapEventsCallbacks';
-import { RoutingEngineCapabilities } from 'chaire-lib-common/lib/services/routing/RoutingService';
+import type { RoutingEngineCapabilities } from 'chaire-lib-common/lib/services/routing/RoutingService';
 
 interface LineFormProps extends WithTranslation {
     line: Line;

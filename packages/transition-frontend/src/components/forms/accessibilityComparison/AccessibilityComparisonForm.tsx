@@ -62,7 +62,7 @@ import TimeOfTripComponent from '../transitRouting/widgets/TimeOfTripComponent';
 import TransitRoutingBaseComponent from '../transitRouting/widgets/TransitRoutingBaseComponent';
 import LocationModeColorInfo from './widgets/LocationModeColorInfo';
 import ScenarioModeColorInfo from './widgets/ScenarioModeColorInfo';
-import { RoutingEngineCapabilities } from 'chaire-lib-common/lib/services/routing/RoutingService';
+import type { RoutingEngineCapabilities } from 'chaire-lib-common/lib/services/routing/RoutingService';
 
 export interface AccessibilityComparisonFormProps extends WithTranslation {
     addEventListeners?: () => void;
@@ -669,8 +669,8 @@ class AccessibilityComparisonForm extends ChangeEventsForm<
                 value: 'buffer',
                 label: this.props.t('transit:transitRouting:AccessibilityMapPolygonCalculationMethodBuffer')
             }
-        ]
-    
+        ];
+
         const hasIsochroneEngine = this.props.availableRoutingCapabilities.some((capability) =>
             capability.methods.includes('isochrone') && capability.modes.includes('walking')
         );
@@ -678,7 +678,7 @@ class AccessibilityComparisonForm extends ChangeEventsForm<
             accessibilityPolygonCalculationMethods.push({
                 value: 'isochrone',
                 label: this.props.t('transit:transitRouting:AccessibilityMapPolygonCalculationMethodIsochrone')
-            })
+            });
         }
 
         const returnTabContent = (mode: string) => {

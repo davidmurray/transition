@@ -11,7 +11,7 @@ import BatchCalculationList from './BatchCalculationList';
 import BatchCalculationForm from './BatchCalculationForm';
 import type { BatchCalculationParameters } from 'transition-common/lib/services/batchCalculation/types';
 import type { BatchRoutingOdDemandFromCsvAttributes } from 'transition-common/lib/services/transitDemand/types';
-import { RoutingEngineCapabilities } from 'chaire-lib-common/lib/services/routing/RoutingService';
+import type { RoutingEngineCapabilities } from 'chaire-lib-common/lib/services/routing/RoutingService';
 
 export interface CalculationPanelPanelProps {
     availableRoutingCapabilities?: RoutingEngineCapabilities[];

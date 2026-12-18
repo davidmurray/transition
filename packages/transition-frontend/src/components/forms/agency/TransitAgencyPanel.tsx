@@ -26,7 +26,7 @@ import type PathCollection from 'transition-common/lib/services/path/PathCollect
 import type Line from 'transition-common/lib/services/line/Line';
 import type Path from 'transition-common/lib/services/path/Path';
 import type Schedule from 'transition-common/lib/services/schedules/Schedule';
-import { RoutingEngineCapabilities } from 'chaire-lib-common/lib/services/routing/RoutingService';
+import type { RoutingEngineCapabilities } from 'chaire-lib-common/lib/services/routing/RoutingService';
 
 interface AgencyPanelProps extends WithTranslation {
     availableRoutingCapabilities: RoutingEngineCapabilities[];

@@ -99,6 +99,42 @@ describe('OSRM Service Manager', () => {
         availabilityMock.mockRestore();
     });
 
+    test('isolates OSRM availability probes that throw or reject', async () => {
+        const syncError = new Error('invalid OSRM mode');
+        const asyncError = new Error('OSRM probe failed');
+        jest.spyOn(ServerConfig, 'getAllModesForEngine').mockReturnValue(['walking', 'cycling', 'driving']);
+        setProjectConfiguration({
+            routing: {
+                walking: { engines: { osrmRouting: { enabled: true } } },
+                cycling: { engines: { osrmRouting: { enabled: true } } },
+                driving: { engines: { osrmRouting: { enabled: true } } }
+            } as any
+        });
+        const availabilityMock = jest
+            .spyOn(OSRMMode.prototype, 'isAvailable')
+            .mockImplementationOnce(() => {
+                throw syncError;
+            })
+            .mockImplementationOnce(() => Promise.reject(asyncError))
+            .mockResolvedValue(true);
+        const warningMock = jest.spyOn(console, 'warn').mockImplementation();
+
+        try {
+            expect(await OSRMProcessManager.availableRoutingModes()).toEqual(['driving']);
+            expect(warningMock).toHaveBeenCalledWith(
+                'OSRM availability probe failed for mode "walking"; treating it as unavailable',
+                syncError
+            );
+            expect(warningMock).toHaveBeenCalledWith(
+                'OSRM availability probe failed for mode "cycling"; treating it as unavailable',
+                asyncError
+            );
+        } finally {
+            availabilityMock.mockRestore();
+            jest.restoreAllMocks();
+        }
+    });
+
     test('should extract, contract and/or prepare osm file for single mode walking with default config', async () => {
 
         osrmSpawn.sequence.add(osrmSpawn.simple(0 /* exit code */, '[info] To prepare the data for routing, run:' /* stdout */));

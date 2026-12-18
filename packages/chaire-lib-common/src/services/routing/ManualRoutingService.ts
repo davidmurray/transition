@@ -102,6 +102,6 @@ export default class ManualRoutingService extends RoutingService.default {
     }
 
     public async isochrone(_params: RoutingService.IsochroneParameters): Promise<RoutingService.IsochroneResults> {
-        throw new Error("ManualRoutingService isochrone Method not implemented.")
+        throw new Error('ManualRoutingService isochrone Method not implemented.');
     }
 }

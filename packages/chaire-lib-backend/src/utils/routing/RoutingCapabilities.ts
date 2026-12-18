@@ -2,24 +2,36 @@ import type { RoutingEngineCapabilities } from 'chaire-lib-common/lib/services/r
 import osrmProcessManager from '../processManagers/OSRMProcessManager';
 import osrmService from '../osrm/OSRMService';
 import valhallaService from '../valhalla/ValhallaService';
-import serverConfig from '../../config/server.config';
 
+/**
+ * Discovers and reports the available routing engines (for instance OSRM and Valhalla)
+ * and reports on which routing modes they offer and the supported methods (route, isochrone, table, etc.)
+ */
 export const getAvailableRoutingCapabilities = async (): Promise<RoutingEngineCapabilities[]> => {
-    const osrmModesPromise = osrmProcessManager.availableRoutingModes();
+    const osrmModesPromise = Promise.resolve()
+        .then(() => osrmProcessManager.availableRoutingModes())
+        .catch((error) => {
+            console.warn('OSRM availability discovery failed; treating OSRM as unavailable', error);
+            return [];
+        });
     const capabilities: RoutingEngineCapabilities[] = [];
 
     const valhallaModes = valhallaService.getAvailableRoutingModes();
-    const valhallaEnabled = serverConfig.routing.valhalla?.enabled === true;
-    // Only send a ping request if Valhalla is enabled. Otherwise, HTTP request timeout can hang the backend.
-    const valhallaAvailabilityPromise =
-        valhallaModes.length > 0 && valhallaEnabled
-            ? valhallaService.isAvailable()
-            : Promise.resolve(false);
+    const valhallaAvailabilityPromise = Promise.all(
+        valhallaModes.map(async (mode) => {
+            try {
+                return await valhallaService.isAvailable(mode);
+            } catch (error) {
+                console.warn(
+                    `Valhalla availability probe failed for mode "${mode}"; treating it as unavailable`,
+                    error
+                );
+                return false;
+            }
+        })
+    );
 
-    const [osrmModes, valhallaIsAvailable] = await Promise.all([
-        osrmModesPromise,
-        valhallaAvailabilityPromise
-    ]);
+    const [osrmModes, valhallaAvailability] = await Promise.all([osrmModesPromise, valhallaAvailabilityPromise]);
 
     if (osrmModes.length > 0) {
         capabilities.push({
@@ -29,10 +41,11 @@ export const getAvailableRoutingCapabilities = async (): Promise<RoutingEngineCa
         });
     }
 
-    if (valhallaModes.length > 0 && valhallaEnabled && valhallaIsAvailable) {
+    const availableValhallaModes = valhallaModes.filter((_mode, index) => valhallaAvailability[index]);
+    if (availableValhallaModes.length > 0) {
         capabilities.push({
             engine: 'valhalla',
-            modes: valhallaModes,
+            modes: availableValhallaModes,
             methods: valhallaService.getSupportedCalculations()
         });
     }

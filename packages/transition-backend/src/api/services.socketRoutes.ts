@@ -20,11 +20,6 @@ import { DEFAULT_ROUTING_ENGINE } from 'chaire-lib-common/lib/services/routing/R
 import type * as RoutingService from 'chaire-lib-common/lib/services/routing/RoutingService';
 
 import type { AccessibilityMapAttributes } from 'transition-common/lib/services/accessibilityMap/TransitAccessibilityMapRouting';
-import TransitServiceCoverage, {
-    type TransitServiceCoverageCalculationAttributes,
-    type TransitServiceCoverageCalculationOptions,
-    type TransitServiceCoverageResult
-} from 'transition-common/lib/services/serviceCoverage/TransitServiceCoverage';
 import type {
     BatchRoutingOdDemandFromCsvAttributes,
     TransitDemandFromCsvAccessMapAttributes
@@ -48,7 +43,6 @@ import type {
     TransitAccessibilityMapComparisonResult
 } from 'transition-common/lib/services/accessibilityMap/TransitAccessibilityMapResult';
 import { ExecutableJobUtils } from '../services/executableJob/ExecutableJobUtils';
-import { TransitServiceCoverageCalculator } from '../services/serviceCoverage/TransitServiceCoverageCalculator';
 
 // TODO The socket routes should validate parameters as even typescript cannot guarantee the types over the network
 // TODO Add more unit tests as the called methods are cleaned up
@@ -74,16 +68,16 @@ export default function (socket: EventEmitter, userId?: number) {
                 const engine = parameters.engine ?? DEFAULT_ROUTING_ENGINE;
                 let routingResults: Status.Status<osrm.RouteResults>;
                 switch (engine) {
-                    case 'osrm':
-                    case 'engineCustom':
-                        routingResults = await osrmService.route(parameters);
-                        break;
-                    case 'valhalla':
-                        routingResults = await valhallaService.route(parameters);
-                        break;
-                    default:
-                        callback(Status.createError(`Unsupported routing engine: ${engine}`));
-                        return;
+                case 'osrm':
+                case 'engineCustom':
+                    routingResults = await osrmService.route(parameters);
+                    break;
+                case 'valhalla':
+                    routingResults = await valhallaService.route(parameters);
+                    break;
+                default:
+                    callback(Status.createError(`Unsupported routing engine: ${engine}`));
+                    return;
                 }
                 callback(routingResults);
             } catch (error) {
@@ -96,7 +90,7 @@ export default function (socket: EventEmitter, userId?: number) {
             }
         }
     );
-        
+
     socket.on(
         'service.routing.isochrone',
         async (
@@ -120,14 +114,14 @@ export default function (socket: EventEmitter, userId?: number) {
 
                 let results: Status.Status<RoutingService.IsochroneResults>;
                 switch (engine) {
-                    case 'valhalla':
-                        results = await valhallaService.isochrone(parameters);
-                        break;
-                    case 'osrm':
-                    case 'engineCustom':
-                    default:
-                        callback(Status.createError(`Unsupported routing engine for isochrone calculation: ${engine}`));
-                        return;
+                case 'valhalla':
+                    results = await valhallaService.isochrone(parameters);
+                    break;
+                case 'osrm':
+                case 'engineCustom':
+                default:
+                    callback(Status.createError(`Unsupported routing engine for isochrone calculation: ${engine}`));
+                    return;
                 }
                 callback(results);
             } catch (error) {
@@ -151,16 +145,16 @@ export default function (socket: EventEmitter, userId?: number) {
                 const engine = parameters.engine ?? DEFAULT_ROUTING_ENGINE;
                 let result: Status.Status<RoutingService.TableResults>;
                 switch (engine) {
-                    case 'osrm':
-                    case 'engineCustom':
-                        result = await osrmService.tableFrom(parameters);
-                        break;
-                    case 'valhalla':
-                        result = await valhallaService.tableFrom(parameters);
-                        break;
-                    default:
-                        callback(Status.createError(`Unsupported routing engine: ${engine}`));
-                        return;
+                case 'osrm':
+                case 'engineCustom':
+                    result = await osrmService.tableFrom(parameters);
+                    break;
+                case 'valhalla':
+                    result = await valhallaService.tableFrom(parameters);
+                    break;
+                default:
+                    callback(Status.createError(`Unsupported routing engine: ${engine}`));
+                    return;
                 }
                 callback(result);
             } catch (error) {
@@ -184,16 +178,16 @@ export default function (socket: EventEmitter, userId?: number) {
                 const engine = parameters.engine ?? DEFAULT_ROUTING_ENGINE;
                 let result: Status.Status<RoutingService.TableResults>;
                 switch (engine) {
-                    case 'osrm':
-                    case 'engineCustom':
-                        result = await osrmService.tableTo(parameters);
-                        break;
-                    case 'valhalla':
-                        result = await valhallaService.tableTo(parameters);
-                        break;
-                    default:
-                        callback(Status.createError(`Unsupported routing engine: ${engine}`));
-                        return;
+                case 'osrm':
+                case 'engineCustom':
+                    result = await osrmService.tableTo(parameters);
+                    break;
+                case 'valhalla':
+                    result = await valhallaService.tableTo(parameters);
+                    break;
+                default:
+                    callback(Status.createError(`Unsupported routing engine: ${engine}`));
+                    return;
                 }
                 callback(result);
             } catch (error) {
@@ -246,32 +240,6 @@ export default function (socket: EventEmitter, userId?: number) {
             callback(Status.createError(TrError.isTrError(error) ? error.message : error));
         }
     });
-
-    socket.on(
-        'serviceCoverage.calculateWithPolygons',
-        async (
-            coverageAttributes: TransitServiceCoverageCalculationAttributes,
-            options: TransitServiceCoverageCalculationOptions,
-            callback: (status: Status.Status<TransitServiceCoverageResult>) => void
-        ) => {
-            const coverage = new TransitServiceCoverage(coverageAttributes);
-            if (!coverage.validate()) {
-                callback(Status.createError(coverage.errors));
-                return;
-            }
-            try {
-                const results = await TransitServiceCoverageCalculator.calculateWithPolygons(coverageAttributes);
-                callback(Status.createOk(results));
-            } catch (error) {
-                console.error(error);
-                callback(
-                    Status.createError(
-                        error instanceof Error ? error.message : 'Error occurred while calculating service coverage'
-                    )
-                );
-            }
-        }
-    );
 
     socket.on(
         'accessibiliyMap.calculateWithPolygons',

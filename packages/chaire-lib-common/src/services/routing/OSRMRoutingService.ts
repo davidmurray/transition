@@ -14,7 +14,7 @@ import { _isBlank } from '../../utils/LodashExtensions';
 import Preferences from '../../config/Preferences';
 import * as Status from '../../utils/Status';
 
-export const osrmStepToResult = (step: osrm.RouteStep) => {
+const osrmStepToResult = (step: osrm.RouteStep) => {
     return {
         distance: step.distance,
         duration: step.duration,
@@ -23,7 +23,7 @@ export const osrmStepToResult = (step: osrm.RouteStep) => {
     };
 };
 
-export const osrmLegToResult = (leg: osrm.RouteLeg) => {
+const osrmLegToResult = (leg: osrm.RouteLeg) => {
     return {
         distance: leg.distance,
         duration: leg.duration,
@@ -31,13 +31,15 @@ export const osrmLegToResult = (leg: osrm.RouteLeg) => {
     };
 };
 
-export const osrmMatchingToResult = (matching: osrm.MatchRoute) => {
+const osrmMatchingToResult = (matching: osrm.MatchRoute) => {
     return {
         ...matching,
         legs: matching.legs.map(osrmLegToResult)
     };
 };
 
+// This function is exported because it's used in ValhallaRoutingService, since Valhalla offers sending
+// results in the same format as OSRM.
 export const osrmRouteToResult = (matching: osrm.Route) => {
     return {
         distance: matching.distance,
@@ -202,6 +204,6 @@ export default class OSRMRoutingService extends RoutingService.default {
     }
 
     public async isochrone(_params: RoutingService.IsochroneParameters): Promise<RoutingService.IsochroneResults> {
-        throw new Error('OSRMRoutingService isochrone Method not implemented.')
+        throw new Error('OSRMRoutingService isochrone Method not implemented.');
     }
 }

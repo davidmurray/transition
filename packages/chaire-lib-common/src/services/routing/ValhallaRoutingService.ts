@@ -15,10 +15,7 @@ import * as Status from '../../utils/Status';
 import { osrmRouteToResult } from './OSRMRoutingService';
 
 /**
- * This class provides routing services using the OSRM backend
- *
- * FIXME: Clarify the map match algorithm, the code here does not work, somewhat
- * copy-pasted from updateGeography
+ * This class provides routing services using the Valhalla backend
  */
 export default class ValhallaRoutingService extends RoutingService.default {
     private processRoutingResult(
@@ -29,8 +26,8 @@ export default class ValhallaRoutingService extends RoutingService.default {
         return {
             waypoints: osrmResult.waypoints
                 ? osrmResult.waypoints.map((tp) =>
-                      tp ? turf.point(tp.location).geometry : null
-                  )
+                    tp ? turf.point(tp.location).geometry : null
+                )
                 : [],
             routes: osrmResult.routes.map(osrmRouteToResult)
         };
@@ -47,7 +44,7 @@ export default class ValhallaRoutingService extends RoutingService.default {
             );
         });
     }
-        
+
     private async callValhallaIsochrone(
         params: RoutingService.IsochroneParameters
     ): Promise<Status.Status<RoutingService.IsochroneResults>> {

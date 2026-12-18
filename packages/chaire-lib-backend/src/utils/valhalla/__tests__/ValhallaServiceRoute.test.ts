@@ -14,17 +14,42 @@ import type { RouteParameters } from 'chaire-lib-common/src/services/routing/Rou
 import * as Status from 'chaire-lib-common/src/utils/Status';
 import serverConfig from '../../../config/server.config';
 
+const valhallaModes = ['driving', 'cycling', 'walking'] as const;
+const originalEnablements = valhallaModes.map((mode) => ({
+    mode,
+    enabled: serverConfig.routing[mode]!.engines.valhalla!.enabled
+}));
+const originalCostings = valhallaModes.map((mode) => ({
+    mode,
+    costing: serverConfig.routing[mode]!.engines.valhalla!.costing
+}));
+
 beforeEach(() => {
     jest.resetAllMocks();
+    originalEnablements.forEach(({ mode }) => {
+        serverConfig.routing[mode]!.engines.valhalla!.enabled = true;
+    });
+    originalCostings.forEach(({ mode, costing }) => {
+        serverConfig.routing[mode]!.engines.valhalla!.costing = costing;
+    });
 });
 
-test('uses the shared Valhalla host and port configuration', () => {
-    const valhallaConfig = serverConfig.routing.valhalla;
+afterAll(() => {
+    originalEnablements.forEach(({ mode, enabled }) => {
+        serverConfig.routing[mode]!.engines.valhalla!.enabled = enabled;
+    });
+    originalCostings.forEach(({ mode, costing }) => {
+        serverConfig.routing[mode]!.engines.valhalla!.costing = costing;
+    });
+});
+
+test('uses the mode-specific Valhalla host and port configuration', () => {
+    const valhallaConfig = serverConfig.routing.walking?.engines.valhalla;
     if (!valhallaConfig) {
         throw new Error('Expected Valhalla config defaults');
     }
 
-    expect(valhallaService.getHostPort()).toEqual({
+    expect(valhallaService.getMode('walking').getHostPort()).toEqual({
         host: valhallaConfig.host ?? 'localhost',
         port: valhallaConfig.port
     });
@@ -68,6 +93,29 @@ test.each([
         { lon: -73.1, lat: 45.1, type: expectedType },
         { lon: -73.2, lat: 45.2 }
     ]);
+});
+
+test('uses the costing configured for the requested mode', async () => {
+    serverConfig.routing.walking!.engines.valhalla!.costing = 'auto_pedestrian';
+    mockedFetch.mockResolvedValue({
+        ok: true,
+        json: jest.fn().mockResolvedValue({})
+    } as unknown as Response);
+
+    await valhallaService.route({
+        mode: 'walking',
+        points: {
+            type: 'FeatureCollection',
+            features: [TestUtils.makePoint([-73, 45]), TestUtils.makePoint([-73.1, 45.1])]
+        }
+    });
+
+    const fetchCall = mockedFetch.mock.calls[0];
+    if (!fetchCall?.[1]) {
+        throw new Error('Expected Valhalla route request options');
+    }
+
+    expect(JSON.parse(fetchCall[1].body as string).costing).toBe('auto_pedestrian');
 });
 
 test('tableFrom converts Valhalla matrix rows to meter and second arrays', async () => {
